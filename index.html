@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ember & Oak — Modern Steakhouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Bebas+Neue&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --black: #0a0805;
+      --dark: #111009;
+      --charcoal: #1c1a14;
+      --gold: #c9a84c;
+      --gold-light: #e8c97a;
+      --ember: #d4470a;
+      --cream: #f5f0e8;
+      --muted: #7a7260;
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-serif: 'Cormorant Garamond', serif;
+      --font-body: 'Jost', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--cream);
+      font-family: var(--font-body);
+      font-weight: 300;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 150px;
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.6;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 24px 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.4s, padding 0.4s;
+    }
+    nav.scrolled {
+      background: rgba(10,8,5,0.95);
+      backdrop-filter: blur(10px);
+      padding: 16px 60px;
+      border-bottom: 1px solid rgba(201,168,76,0.15);
+    }
+    .nav-logo {
+      font-family: var(--font-display);
+      font-size: 28px;
+      letter-spacing: 3px;
+      color: var(--gold);
+    }
+    .nav-logo span { color: var(--cream); }
+    .nav-links {
+      display: flex;
+      gap: 40px;
+      list-style: none;
+    }
+    .nav-links a {
+      color: var(--cream);
+      text-decoration: none;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      opacity: 0.7;
+      transition: opacity 0.2s, color 0.2s;
+    }
+    .nav-links a:hover { opacity: 1; color: var(--gold); }
+    .nav-reserve {
+      background: var(--gold);
+      color: var(--black);
+      border: none;
+      padding: 10px 24px;
+      font-family: var(--font-body);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+      font-weight: 500;
+    }
+    .nav-reserve:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+    /* hamburger */
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; z-index: 200; }
+    .hamburger span { display: block; width: 24px; height: 1.5px; background: var(--cream); transition: 0.3s; }
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--black);
+      z-index: 150;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 32px;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a {
+      font-family: var(--font-display);
+      font-size: 48px;
+      letter-spacing: 4px;
+      color: var(--cream);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .mobile-menu a:hover { color: var(--gold); }
+    .mobile-close {
+      position: absolute;
+      top: 28px; right: 40px;
+      font-size: 32px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      height: 100vh;
+      min-height: 700px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to bottom, rgba(10,8,5,0.3) 0%, rgba(10,8,5,0.1) 40%, rgba(10,8,5,0.85) 100%),
+        linear-gradient(135deg, #1a0f05 0%, #0a0805 50%, #100a03 100%);
+    }
+    /* Decorative ember glow */
+    .hero-bg::after {
+      content: '';
+      position: absolute;
+      bottom: 20%; left: 55%;
+      width: 600px; height: 400px;
+      background: radial-gradient(ellipse, rgba(212,71,10,0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    /* Vertical lines decor */
+    .hero-lines {
+      position: absolute;
+      top: 0; right: 80px;
+      height: 100%;
+      width: 1px;
+      background: linear-gradient(to bottom, transparent, rgba(201,168,76,0.3), transparent);
+    }
+    .hero-lines::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -30px;
+      height: 100%;
+      width: 1px;
+      background: linear-gradient(to bottom, transparent 20%, rgba(201,168,76,0.1), transparent 80%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      padding: 0 60px 80px;
+      max-width: 750px;
+    }
+    .hero-tag {
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.2s forwards;
+    }
+    .hero-tag::before {
+      content: '';
+      display: block;
+      width: 40px;
+      height: 1px;
+      background: var(--gold);
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(72px, 12vw, 140px);
+      line-height: 0.9;
+      letter-spacing: 2px;
+      margin-bottom: 24px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.4s forwards;
+    }
+    .hero-title em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      color: var(--gold);
+      font-size: 0.65em;
+      letter-spacing: 4px;
+    }
+    .hero-sub {
+      font-size: 15px;
+      line-height: 1.7;
+      color: rgba(245,240,232,0.65);
+      max-width: 420px;
+      margin-bottom: 40px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.6s forwards;
+    }
+    .hero-ctas {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.8s forwards;
+    }
+    .btn-primary {
+      background: var(--gold);
+      color: var(--black);
+      padding: 14px 36px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); }
+    .btn-ghost {
+      color: var(--cream);
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-decoration: none;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-ghost:hover { opacity: 1; }
+    .btn-ghost::after { content: '→'; }
+
+    /* scroll indicator */
+    .scroll-hint {
+      position: absolute;
+      bottom: 40px; right: 60px;
+      writing-mode: vertical-rl;
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: pulse 2s infinite;
+    }
+    .scroll-hint::after {
+      content: '';
+      display: block;
+      width: 1px;
+      height: 50px;
+      background: linear-gradient(to bottom, var(--gold), transparent);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse { 0%,100%{ opacity:0.4 } 50%{ opacity:0.9 } }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      background: var(--charcoal);
+      border-top: 1px solid rgba(201,168,76,0.2);
+      border-bottom: 1px solid rgba(201,168,76,0.2);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      text-align: center;
+    }
+    .stat-item {
+      padding: 32px 20px;
+      border-right: 1px solid rgba(201,168,76,0.1);
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-num {
+      font-family: var(--font-display);
+      font-size: 48px;
+      color: var(--gold);
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* ── SECTION BASE ── */
+    section { padding: 100px 60px; }
+    .section-tag {
+      font-size: 10px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .section-tag::before {
+      content: '';
+      display: block;
+      width: 30px;
+      height: 1px;
+      background: var(--gold);
+    }
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: clamp(36px, 5vw, 64px);
+      font-weight: 300;
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+    .section-title em { font-style: italic; color: var(--gold); }
+
+    /* ── ABOUT ── */
+    .about {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+    .about-img {
+      position: relative;
+      aspect-ratio: 4/5;
+      overflow: hidden;
+    }
+    .about-img-inner {
+      width: 100%;
+      height: 100%;
+      background:
+        linear-gradient(160deg, #1f1207, #2a1508, #1a0e05),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='500'%3E%3Cdefs%3E%3CradialGradient id='g1' cx='50%25' cy='60%25' r='50%25'%3E%3Cstop offset='0%25' stop-color='%23d4470a' stop-opacity='0.3'/%3E%3Cstop offset='100%25' stop-color='transparent'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='400' height='500' fill='%231a0e05'/%3E%3Crect width='400' height='500' fill='url(%23g1)'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' font-size='120' opacity='0.07' fill='white'%3E🥩%3C/text%3E%3C/svg%3E");
+      background-size: cover;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 100px;
+      filter: saturate(1.2);
+    }
+    .about-img::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border: 1px solid rgba(201,168,76,0.3);
+      z-index: 1;
+      pointer-events: none;
+    }
+    .about-img::after {
+      content: '';
+      position: absolute;
+      bottom: -20px; right: -20px;
+      width: 60%;
+      height: 60%;
+      border: 1px solid rgba(201,168,76,0.15);
+      z-index: 0;
+    }
+    .about-text p {
+      color: rgba(245,240,232,0.65);
+      line-height: 1.9;
+      margin-bottom: 20px;
+      font-size: 15px;
+    }
+    .about-sig {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 28px;
+      color: var(--gold);
+      margin-top: 32px;
+    }
+    .about-sig span {
+      display: block;
+      font-family: var(--font-body);
+      font-style: normal;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* ── MENU ── */
+    .menu-section { background: var(--charcoal); }
+    .menu-tabs {
+      display: flex;
+      gap: 0;
+      margin: 48px 0 56px;
+      border-bottom: 1px solid rgba(201,168,76,0.2);
+    }
+    .menu-tab {
+      padding: 14px 32px;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.2s, border-color 0.2s;
+      background: none;
+      border-left: none;
+      border-right: none;
+      border-top: none;
+      font-family: var(--font-body);
+    }
+    .menu-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .menu-tab:hover { color: var(--cream); }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2px;
+    }
+    .menu-item {
+      padding: 28px 32px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(201,168,76,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .menu-item:hover { background: rgba(201,168,76,0.04); border-color: rgba(201,168,76,0.2); }
+    .menu-item-info h3 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 400;
+      margin-bottom: 6px;
+    }
+    .menu-item-info p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 280px;
+    }
+    .menu-item-price {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: var(--gold);
+      white-space: nowrap;
+      letter-spacing: 1px;
+    }
+    .menu-panel { display: none; }
+    .menu-panel.active { display: block; }
+
+    /* ── SPECIALS ── */
+    .specials {
+      background: linear-gradient(to bottom right, #0f0b05, #1a1005);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .specials::before {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(212,71,10,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .specials-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      margin-top: 60px;
+      background: rgba(201,168,76,0.1);
+    }
+    .special-card {
+      background: var(--dark);
+      padding: 48px 36px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s;
+    }
+    .special-card:hover { transform: translateY(-4px); z-index: 1; }
+    .special-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .special-card:hover::before { opacity: 1; }
+    .special-icon { font-size: 40px; margin-bottom: 20px; display: block; }
+    .special-day {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--ember);
+      margin-bottom: 12px;
+    }
+    .special-name {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 300;
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+    .special-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ── GALLERY ── */
+    .gallery-section {
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(2, 250px);
+    }
+    .gallery-cell {
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+    .gallery-cell:first-child {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+    .gallery-inner {
+      width: 100%;
+      height: 100%;
+      transition: transform 0.5s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 64px;
+    }
+    .gallery-cell:hover .gallery-inner { transform: scale(1.05); }
+    .g1 { background: linear-gradient(135deg, #2a1204, #1a0d08); }
+    .g2 { background: linear-gradient(135deg, #1c1508, #0f0d06); }
+    .g3 { background: linear-gradient(135deg, #200a04, #150b04); }
+    .g4 { background: linear-gradient(135deg, #181005, #221408); }
+    .g5 { background: linear-gradient(135deg, #0f0e08, #1a1508); }
+    .gallery-cell::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(10,8,5,0.3);
+      transition: background 0.3s;
+    }
+    .gallery-cell:hover::after { background: rgba(10,8,5,0.1); }
+    .gallery-label {
+      position: absolute;
+      bottom: 20px; left: 20px;
+      z-index: 1;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(245,240,232,0.7);
+    }
+
+    /* ── TESTIMONIALS ── */
+    .testimonials { background: var(--dark); text-align: center; }
+    .testimonial-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 60px;
+    }
+    .testimonial-card {
+      background: var(--charcoal);
+      padding: 36px;
+      border: 1px solid rgba(201,168,76,0.08);
+      text-align: left;
+      position: relative;
+    }
+    .testimonial-card::before {
+      content: '"';
+      font-family: var(--font-serif);
+      font-size: 80px;
+      color: var(--gold);
+      opacity: 0.2;
+      line-height: 0.7;
+      position: absolute;
+      top: 20px; left: 28px;
+    }
+    .testimonial-stars {
+      color: var(--gold);
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .testimonial-text {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 17px;
+      line-height: 1.7;
+      color: rgba(245,240,232,0.8);
+      margin-bottom: 24px;
+    }
+    .testimonial-author {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── RESERVATION ── */
+    .reservation {
+      background: linear-gradient(135deg, #12100a 0%, #1c1508 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .reservation::before {
+      content: '';
+      position: absolute;
+      top: -100px; right: -100px;
+      width: 500px; height: 500px;
+      border: 1px solid rgba(201,168,76,0.08);
+      border-radius: 50%;
+    }
+    .reservation::after {
+      content: '';
+      position: absolute;
+      top: -50px; right: -50px;
+      width: 300px; height: 300px;
+      border: 1px solid rgba(201,168,76,0.12);
+      border-radius: 50%;
+    }
+    .reservation-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: start;
+    }
+    .reservation-info p {
+      color: rgba(245,240,232,0.6);
+      line-height: 1.8;
+      font-size: 15px;
+      margin-bottom: 32px;
+    }
+    .info-list { list-style: none; }
+    .info-list li {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid rgba(201,168,76,0.1);
+      font-size: 14px;
+      color: rgba(245,240,232,0.7);
+    }
+    .info-list li:first-child { border-top: 1px solid rgba(201,168,76,0.1); }
+    .info-icon { color: var(--gold); font-size: 18px; width: 24px; text-align: center; }
+
+    .reservation-form {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(201,168,76,0.15);
+      padding: 48px;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(201,168,76,0.15);
+      color: var(--cream);
+      padding: 12px 16px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 300;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+    .form-group select option { background: var(--charcoal); }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { border-color: var(--gold); }
+    .form-group textarea { height: 80px; resize: none; }
+    .form-submit {
+      width: 100%;
+      background: var(--gold);
+      color: var(--black);
+      border: none;
+      padding: 16px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 8px;
+    }
+    .form-submit:hover { background: var(--gold-light); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--black);
+      border-top: 1px solid rgba(201,168,76,0.15);
+      padding: 60px;
+    }
+    .footer-inner {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 60px;
+      margin-bottom: 48px;
+    }
+    .footer-brand .nav-logo { font-size: 32px; margin-bottom: 16px; display: block; }
+    .footer-brand p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.8;
+      max-width: 240px;
+    }
+    .footer-col h4 {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 20px;
+    }
+    .footer-col ul { list-style: none; }
+    .footer-col ul li { margin-bottom: 10px; }
+    .footer-col ul li a {
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .footer-col ul li a:hover { color: var(--cream); }
+    .footer-bottom {
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .social-links { display: flex; gap: 20px; }
+    .social-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      transition: color 0.2s;
+    }
+    .social-links a:hover { color: var(--gold); }
+
+    /* success toast */
+    .toast {
+      position: fixed;
+      bottom: 32px; right: 32px;
+      background: var(--gold);
+      color: var(--black);
+      padding: 16px 28px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      z-index: 1000;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform 0.4s, opacity 0.4s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      nav { padding: 20px 24px; }
+      nav.scrolled { padding: 14px 24px; }
+      .nav-links, .nav-reserve { display: none; }
+      .hamburger { display: flex; }
+
+      section { padding: 64px 24px; }
+      .hero-content { padding: 0 24px 64px; }
+      .scroll-hint { display: none; }
+
+      .stats-bar { grid-template-columns: repeat(2, 1fr); }
+      .stat-item:nth-child(2) { border-right: none; }
+
+      .about { grid-template-columns: 1fr; gap: 40px; }
+      .about-img { aspect-ratio: 16/9; }
+
+      .menu-grid { grid-template-columns: 1fr; }
+
+      .specials-grid { grid-template-columns: 1fr; }
+
+      .gallery-section { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 200px); }
+      .gallery-cell:first-child { grid-column: span 2; grid-row: span 1; }
+
+      .testimonial-grid { grid-template-columns: 1fr; }
+
+      .reservation-inner { grid-template-columns: 1fr; gap: 40px; }
+      .reservation-form { padding: 28px 20px; }
+      .form-row { grid-template-columns: 1fr; }
+
+      .footer-inner { grid-template-columns: 1fr 1fr; gap: 32px; }
+      .footer-bottom { flex-direction: column; gap: 16px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar">
+  <div class="nav-logo">EMBER<span> & OAK</span></div>
+  <ul class="nav-links">
+    <li><a href="#about">Our Story</a></li>
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#specials">Specials</a></li>
+    <li><a href="#reservation">Reserve</a></li>
+  </ul>
+  <button class="nav-reserve" onclick="scrollToReservation()">Book a Table</button>
+  <div class="hamburger" id="hamburger" onclick="openMenu()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <span class="mobile-close" onclick="closeMenu()">✕</span>
+  <a href="#about" onclick="closeMenu()">Our Story</a>
+  <a href="#menu" onclick="closeMenu()">Menu</a>
+  <a href="#specials" onclick="closeMenu()">Specials</a>
+  <a href="#reservation" onclick="closeMenu()">Reserve</a>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-lines"></div>
+  <div class="hero-content">
+    <div class="hero-tag">Est. 2019 · Downtown</div>
+    <h1 class="hero-title">FIRE.<br><em>Crafted.</em><br>PERFECTION.</h1>
+    <p class="hero-sub">Where aged prime cuts meet live-fire cooking. An experience built on flame, patience, and the art of the perfect sear.</p>
+    <div class="hero-ctas">
+      <a href="#reservation" class="btn-primary">Reserve Your Table</a>
+      <a href="#menu" class="btn-ghost">View Menu</a>
+    </div>
+  </div>
+  <div class="scroll-hint">Scroll</div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num">28+</div>
+    <div class="stat-label">Menu Items</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">6</div>
+    <div class="stat-label">Years Serving</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">4.9</div>
+    <div class="stat-label">Rating</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">12K+</div>
+    <div class="stat-label">Guests Served</div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about">
+    <div class="about-img">
+      <div class="about-img-inner">🔥</div>
+    </div>
+    <div class="about-text">
+      <div class="section-tag">Our Story</div>
+      <h2 class="section-title">Rooted in fire,<br><em>refined by time</em></h2>
+      <p>Ember & Oak was born from a singular obsession: the perfect steak. We source only the finest dry-aged prime cuts, hand-selected from farms that share our commitment to quality and sustainability.</p>
+      <p>Every dish passes through our live-fire pit — a 900°F custom-built steel grill that creates the signature crust our guests return for, season after season.</p>
+      <p>Our wine cellar houses over 400 labels, and our cocktail programme draws on classic techniques with unexpected, foraged botanicals.</p>
+      <div class="about-sig">
+        Marcus Holloway
+        <span>Executive Chef & Founder</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MENU -->
+<section id="menu" class="menu-section">
+  <div class="section-tag">What We Serve</div>
+  <h2 class="section-title">The <em>Menu</em></h2>
+  <div class="menu-tabs">
+    <button class="menu-tab active" onclick="switchTab('mains', this)">Mains</button>
+    <button class="menu-tab" onclick="switchTab('starters', this)">Starters</button>
+    <button class="menu-tab" onclick="switchTab('sides', this)">Sides</button>
+    <button class="menu-tab" onclick="switchTab('desserts', this)">Desserts</button>
+    <button class="menu-tab" onclick="switchTab('drinks', this)">Drinks</button>
+  </div>
+
+  <div class="menu-panel active" id="mains">
+    <div class="menu-grid">
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <h3>Côte de Boeuf</h3>
+          <p>28-day dry-aged ribeye on the bone, wood ember, bone marrow butter, seasonal herbs</p>
+        </div>
+        <div class="menu-item-price">£68</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <h3>Wagyu Striploin</h3>
+          <p>A5 Japanese wagyu, charred spring onion, dashi jus, toasted sesame</p>
+        </div>
+        <div class="menu-item-price">£85</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <h3>Smoked Duck Breast</h3>
+          <p>Cherry-wood smoked duck, cherry gastrique, celeriac purée, pickled shallots</p>
+        </div>
+        <div class="menu-item-price">£38</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <h3>Whole Sea Bream</h3>
+          <p>Live-fire roasted, preserved lemon, capers, brown butter, fresh dill</p>
+        </div>
+        <div class="menu-item-price">£34</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <h3>Prime Filet 300g</h3>
+          <p>Prime grass-fed filet, truffle béarnaise, watercress, crispy shallots</p>
+        </div>
+        <div class="menu-item-price">£54</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <h3>Slow-Roast Short Rib</h3>
+          <p>48-hour beef short rib, red wine reduction, roasted root vegetables</p>
+        </div>
+        <div class="menu-item-price">£42</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-panel" id="starters">
+    <div class="menu-grid">
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <h3>Beef Tartare</h3>
+          <p>Hand-cut prime filet, shallots, capers, Dijon, egg yolk, grilled sourdough</p>
+        </div>
+        <div class="menu-item-price">£18</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <h3>Burrata & Heritage Tomato</h3>
+          <p>Stracciatella, heirloom tomatoes, aged balsamic, basil oil, flaked sea salt</p>
+        </div>
+        <div class="menu-item-price">£14</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <h3>Smoked Salmon Rillette</h3>
+          <p>House-smoked salmon, crème fraîche, micro herbs, rye crackers</p>
+        </div>
+        <div class="menu-item-price">£16</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <h3>Bone Marrow Toast</h3>
+          <p>Roasted marrow, chimichurri, toasted brioche, pickled red onion</p>
+        </div>
+        <div class="menu-item-price">£15</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-panel" id="sides">
+    <div class="menu-grid">
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Triple-Cooked Chips</h3><p>Duck fat, rosemary salt, aioli</p></div>
+        <div class="menu-item-price">£8</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Creamed Spinach</h3><p>Nutmeg, aged Parmesan, garlic butter</p></div>
+        <div class="menu-item-price">£7</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Charred Broccolini</h3><p>Chilli flakes, lemon zest, toasted almonds</p></div>
+        <div class="menu-item-price">£8</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Mac & Gruyère</h3><p>Truffle oil, breadcrumb crust, chives</p></div>
+        <div class="menu-item-price">£9</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-panel" id="desserts">
+    <div class="menu-grid">
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Crème Brûlée</h3><p>Tahitian vanilla, burnt sugar, seasonal berries</p></div>
+        <div class="menu-item-price">£10</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Dark Chocolate Fondant</h3><p>Salted caramel core, vanilla ice cream, cocoa soil</p></div>
+        <div class="menu-item-price">£12</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Cheese Board</h3><p>Selection of four artisan cheeses, quince, walnuts, crackers</p></div>
+        <div class="menu-item-price">£18</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Ember Affogato</h3><p>Espresso, house-churned vanilla gelato, amaretto biscuit</p></div>
+        <div class="menu-item-price">£9</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-panel" id="drinks">
+    <div class="menu-grid">
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Ember Old Fashioned</h3><p>Rye whiskey, smoked maple, Angostura bitters, orange peel</p></div>
+        <div class="menu-item-price">£14</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Oak & Honey Sour</h3><p>Bourbon, lemon, honey syrup, egg white, oak smoke</p></div>
+        <div class="menu-item-price">£13</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Côtes du Rhône 2021</h3><p>Rich, earthy, dark fruit — pairs beautifully with red meat</p></div>
+        <div class="menu-item-price">£58</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-item-info"><h3>Champagne NV</h3><p>Blanc de blancs, crisp and mineral — perfect to open the evening</p></div>
+        <div class="menu-item-price">£72</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SPECIALS -->
+<section id="specials" class="specials">
+  <div style="position:relative;z-index:1">
+    <div class="section-tag" style="justify-content:center">This Week</div>
+    <h2 class="section-title" style="text-align:center">Weekly <em>Specials</em></h2>
+    <div class="specials-grid">
+      <div class="special-card">
+        <span class="special-icon">🥩</span>
+        <div class="special-day">Tuesday & Wednesday</div>
+        <div class="special-name">Date Night Set Menu</div>
+        <p class="special-desc">Three courses for two with a bottle of house wine. Starter, main, and dessert each — £95 per couple.</p>
+      </div>
+      <div class="special-card">
+        <span class="special-icon">🍷</span>
+        <div class="special-day">Thursday</div>
+        <div class="special-name">Sommelier's Selection</div>
+        <p class="special-desc">Flight of four wines paired with a curated four-course tasting menu. £75 per person.</p>
+      </div>
+      <div class="special-card">
+        <span class="special-icon">🥂</span>
+        <div class="special-day">Sunday Lunch</div>
+        <div class="special-name">Sunday Roast</div>
+        <p class="special-desc">Slow-roasted fore rib of beef with all the trimmings. Served 12–4pm. £35 per person.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<div class="gallery-section">
+  <div class="gallery-cell g1">
+    <div class="gallery-inner">🥩</div>
+    <div class="gallery-label">The Cut</div>
+  </div>
+  <div class="gallery-cell g2">
+    <div class="gallery-inner">🔥</div>
+    <div class="gallery-label">Live Fire</div>
+  </div>
+  <div class="gallery-cell g3">
+    <div class="gallery-inner">🍷</div>
+    <div class="gallery-label">The Cellar</div>
+  </div>
+  <div class="gallery-cell g4">
+    <div class="gallery-inner">🍽️</div>
+    <div class="gallery-label">The Dining Room</div>
+  </div>
+  <div class="gallery-cell g5">
+    <div class="gallery-inner">🧑‍🍳</div>
+    <div class="gallery-label">Our Kitchen</div>
+  </div>
+</div>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials">
+  <div class="section-tag" style="justify-content:center">What Guests Say</div>
+  <h2 class="section-title"><em>Reviews</em></h2>
+  <div class="testimonial-grid">
+    <div class="testimonial-card">
+      <div class="testimonial-stars">★★★★★</div>
+      <p class="testimonial-text">The côte de boeuf was the finest steak I have had in years. The service matched every expectation. We will absolutely be returning.</p>
+      <div class="testimonial-author">— James H., London</div>
+    </div>
+    <div class="testimonial-card">
+      <div class="testimonial-stars">★★★★★</div>
+      <p class="testimonial-text">We celebrated our anniversary here and it was flawless from start to finish. The sommelier's pairing was exceptional. A truly special evening.</p>
+      <div class="testimonial-author">— Sarah & Tom W.</div>
+    </div>
+    <div class="testimonial-card">
+      <div class="testimonial-stars">★★★★★</div>
+      <p class="testimonial-text">Took a client here for dinner — Ember & Oak made us both look good. The atmosphere alone is worth the visit. Already booked our return.</p>
+      <div class="testimonial-author">— Daniel M., Manchester</div>
+    </div>
+  </div>
+</section>
+
+<!-- RESERVATION -->
+<section id="reservation" class="reservation">
+  <div class="reservation-inner">
+    <div class="reservation-info">
+      <div class="section-tag">Make a Reservation</div>
+      <h2 class="section-title">Book Your <em>Table</em></h2>
+      <p>We recommend booking at least 48 hours in advance. For parties of 8 or more, please call us directly.</p>
+      <ul class="info-list">
+        <li><span class="info-icon">📍</span> 14 Charcoal Lane, Mayfair, London W1K</li>
+        <li><span class="info-icon">📞</span> +44 (0)20 7123 4567</li>
+        <li><span class="info-icon">✉️</span> reservations@emberandoak.co.uk</li>
+        <li><span class="info-icon">🕐</span> Tue–Thu: 6pm–11pm</li>
+        <li><span class="info-icon">🕐</span> Fri–Sat: 12pm–2pm, 6pm–11:30pm</li>
+        <li><span class="info-icon">🕐</span> Sun: 12pm–5pm (Roast only)</li>
+      </ul>
+    </div>
+    <div class="reservation-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" placeholder="James" id="fname">
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" placeholder="Holloway" id="lname">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" placeholder="james@email.com" id="email">
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" placeholder="+44 7700 000 000" id="phone">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="date">
+        </div>
+        <div class="form-group">
+          <label>Time</label>
+          <select id="time">
+            <option value="">Select time</option>
+            <option>12:00 PM</option>
+            <option>12:30 PM</option>
+            <option>1:00 PM</option>
+            <option>6:00 PM</option>
+            <option>6:30 PM</option>
+            <option>7:00 PM</option>
+            <option>7:30 PM</option>
+            <option>8:00 PM</option>
+            <option>8:30 PM</option>
+            <option>9:00 PM</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Number of Guests</label>
+        <select id="guests">
+          <option>1 Guest</option>
+          <option>2 Guests</option>
+          <option>3 Guests</option>
+          <option>4 Guests</option>
+          <option>5 Guests</option>
+          <option>6 Guests</option>
+          <option>7 Guests</option>
+          <option>8+ Guests (call us)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Special Requests</label>
+        <textarea placeholder="Allergies, anniversaries, dietary requirements..." id="notes"></textarea>
+      </div>
+      <button class="form-submit" onclick="submitReservation()">Confirm Reservation</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="nav-logo">EMBER<span> & OAK</span></span>
+      <p>Modern steakhouse in the heart of Mayfair. Fire-crafted dishes, world-class wines, unforgettable evenings.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Navigate</h4>
+      <ul>
+        <li><a href="#about">Our Story</a></li>
+        <li><a href="#menu">Menu</a></li>
+        <li><a href="#specials">Specials</a></li>
+        <li><a href="#reservation">Reserve</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Visit</h4>
+      <ul>
+        <li><a href="#">14 Charcoal Lane</a></li>
+        <li><a href="#">Mayfair, London</a></li>
+        <li><a href="#">W1K 2AB</a></li>
+        <li><a href="#">Get Directions</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Follow</h4>
+      <ul>
+        <li><a href="#">Instagram</a></li>
+        <li><a href="#">Facebook</a></li>
+        <li><a href="#">TripAdvisor</a></li>
+        <li><a href="#">Google Reviews</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 Ember & Oak. All rights reserved.</span>
+    <div class="social-links">
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms</a>
+      <a href="#">Accessibility</a>
+    </div>
+  </div>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ Reservation request sent! We'll confirm shortly.</div>
+
+<script>
+  // Nav scroll
+  window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60);
+  });
+
+  // Mobile menu
+  function openMenu() { document.getElementById('mobileMenu').classList.add('open'); document.body.style.overflow='hidden'; }
+  function closeMenu() { document.getElementById('mobileMenu').classList.remove('open'); document.body.style.overflow=''; }
+
+  // Menu tabs
+  function switchTab(id, btn) {
+    document.querySelectorAll('.menu-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.menu-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // Scroll to reservation
+  function scrollToReservation() { document.getElementById('reservation').scrollIntoView({behavior:'smooth'}); }
+
+  // Reservation form
+  function submitReservation() {
+    const fname = document.getElementById('fname').value;
+    const email = document.getElementById('email').value;
+    const date  = document.getElementById('date').value;
+    const time  = document.getElementById('time').value;
+    if (!fname || !email || !date || !time) {
+      alert('Please fill in your name, email, date, and time.');
+      return;
+    }
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 4000);
+  }
+
+  // Animate elements on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.stat-item, .menu-item, .special-card, .testimonial-card').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+    observer.observe(el);
+  });
+
+  // Set min date for reservation to today
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('date').setAttribute('min', today);
+</script>
+</body>
+</html>
